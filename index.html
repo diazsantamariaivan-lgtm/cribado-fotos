@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f2428">
+<title>Cribado de fotos</title>
+<link rel="icon" id="favicon">
+<link rel="manifest" id="manifest">
+<style>
+:root{
+  --papel:#f2efe6; --papel2:#e9e4d6; --tinta:#1f2428; --tinta2:#4a5157; --linea:#cfc7b3;
+  --naranja:#e8730c; --rojo:#b3261e; --verde:#2f6b3a; --azul:#24466b;
+  --mono: ui-monospace,"Cascadia Mono","Consolas","Roboto Mono",monospace;
+  --cond: "Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family: system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  color:var(--tinta); background:var(--papel);
+  background-image:
+    linear-gradient(rgba(36,70,107,.06) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(36,70,107,.06) 1px,transparent 1px);
+  background-size:24px 24px;
+  font-size:16px; line-height:1.4; padding-bottom:96px;
+}
+button{font:inherit;cursor:pointer}
+.oculto{display:none!important}
+
+/* Cabecera */
+header{
+  position:sticky;top:0;z-index:20;background:var(--tinta);color:#fff;
+  display:flex;align-items:center;gap:10px;padding:10px 14px;
+  border-bottom:3px solid var(--naranja);
+}
+header svg.logo{width:46px;height:46px;flex:none;margin:-4px -2px -4px -6px}
+header h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-family:var(--cond);font-size:20px;letter-spacing:.06em;text-transform:uppercase;margin:0;flex:1;font-weight:700}
+header h1 small{display:block;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono);font-size:11px;letter-spacing:0;text-transform:none;opacity:.7;font-weight:400}
+.btn-icono{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:6px;min-width:44px;height:44px;font-size:20px}
+
+main{max-width:1100px;margin:0 auto;padding:14px}
+
+/* Fichas con esquina doblada */
+.ficha{
+  position:relative;background:#fbfaf6;border:1.5px solid var(--tinta);border-radius:4px;
+  padding:16px;margin-bottom:14px;box-shadow:3px 3px 0 rgba(31,36,40,.15);
+}
+.ficha::after{
+  content:"";position:absolute;top:-1.5px;right:-1.5px;width:16px;height:16px;
+  background:linear-gradient(225deg,var(--papel) 50%,var(--naranja) 50%);
+}
+.ficha h2{font-family:var(--cond);text-transform:uppercase;letter-spacing:.05em;font-size:19px;margin:0 0 8px}
+.ficha p{margin:6px 0;color:var(--tinta2)}
+.nota{font-size:14px;color:var(--tinta2);border-left:3px solid var(--naranja);padding:4px 10px;margin:10px 0;background:rgba(232,115,12,.06)}
+
+.boton{
+  display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+  min-height:56px;padding:12px 16px;margin:8px 0;border-radius:6px;
+  border:2px solid var(--tinta);background:var(--tinta);color:#fff;
+  font-family:var(--cond);font-size:18px;letter-spacing:.04em;text-transform:uppercase;font-weight:700;
+}
+.boton.claro{background:#fff;color:var(--tinta)}
+.boton.naranja{background:var(--naranja);border-color:var(--naranja)}
+.boton.rojo{background:var(--rojo);border-color:var(--rojo)}
+.boton:disabled{opacity:.45;cursor:default}
+.boton small{font-family:system-ui,sans-serif;text-transform:none;letter-spacing:0;font-weight:400;font-size:13px;opacity:.85}
+
+/* Progreso */
+.barra{height:18px;border:1.5px solid var(--tinta);background:#fff;border-radius:3px;overflow:hidden;margin:10px 0}
+.barra>div{height:100%;width:0;background:repeating-linear-gradient(45deg,var(--naranja) 0 10px,#f08a2e 10px 20px);transition:width .2s}
+.cifras{font-family:var(--mono);font-size:14px}
+
+/* Resumen */
+.resumen{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+.dato{background:#fff;border:1.5px solid var(--tinta);border-radius:4px;padding:8px 10px}
+.dato b{display:block;font-family:var(--mono);font-size:24px}
+.dato span{font-size:13px;color:var(--tinta2)}
+.dato.fuera b{color:var(--rojo)}
+.dato.dentro b{color:var(--verde)}
+
+/* Filtros */
+.filtros{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:thin;position:sticky;top:var(--alto-cab,62px);z-index:10;background:var(--papel)}
+.chip{
+  flex:none;border:1.5px solid var(--tinta);background:#fff;color:var(--tinta);border-radius:999px;
+  padding:8px 14px;min-height:42px;font-size:15px;white-space:nowrap
+}
+.chip b{font-family:var(--mono);margin-left:4px}
+.chip.activo{background:var(--tinta);color:#fff}
+.chip.problema b{color:var(--rojo)}
+.chip.activo.problema b{color:#ffb4a8}
+
+.acciones-lote{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
+.acciones-lote button{flex:1;min-width:150px;min-height:46px;border-radius:6px;border:1.5px solid var(--tinta);background:#fff;font-size:15px}
+.acciones-lote .descartar{color:var(--rojo)}
+.acciones-lote .conservar{color:var(--verde)}
+.ayuda-filtro{font-size:14px;color:var(--tinta2);margin:0 0 8px}
+
+/* Rejilla */
+.rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+@media(min-width:700px){.rejilla{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+.foto{
+  position:relative;aspect-ratio:1;background:#d9d3c2;border-radius:3px;overflow:hidden;
+  border:2px solid transparent;content-visibility:auto;contain-intrinsic-size:150px 150px;
+  -webkit-tap-highlight-color:transparent;user-select:none
+}
+.foto img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.foto .motivo{
+  position:absolute;left:3px;bottom:3px;background:rgba(31,36,40,.85);color:#fff;font-size:11px;
+  padding:2px 5px;border-radius:2px;max-width:calc(100% - 6px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.foto .lupa{
+  position:absolute;top:0;right:0;width:40px;height:40px;border:0;background:rgba(255,255,255,.85);
+  border-bottom-left-radius:8px;font-size:18px;color:var(--tinta)
+}
+.foto .estrella{position:absolute;top:4px;left:4px;background:var(--naranja);color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:2px}
+.foto.fuera{border-color:var(--rojo)}
+.foto.fuera img{opacity:.38;filter:grayscale(.7)}
+.foto.fuera::before{
+  content:"FUERA";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-14deg);
+  border:3px solid var(--rojo);color:var(--rojo);font-family:var(--cond);font-weight:800;letter-spacing:.12em;
+  padding:2px 8px;font-size:18px;background:rgba(255,255,255,.65);z-index:1;pointer-events:none
+}
+.foto.salvada::before{
+  content:"✓";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;
+  background:var(--verde);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:1;font-size:14px
+}
+.grupo-cab{grid-column:1/-1;font-family:var(--cond);text-transform:uppercase;letter-spacing:.05em;font-size:14px;border-bottom:1.5px dashed var(--tinta2);padding:10px 0 3px;color:var(--tinta2)}
+.vacio{padding:30px;text-align:center;color:var(--tinta2)}
+
+/* Barra inferior */
+.pie{
+  position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--tinta);color:#fff;
+  display:flex;align-items:center;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+  border-top:3px solid var(--naranja)
+}
+.pie .txt{flex:1;font-size:14px}
+.pie .txt b{font-family:var(--mono);font-size:20px;color:#ffb4a8}
+.pie .boton{width:auto;margin:0;min-height:50px;padding:8px 18px}
+
+/* Visor */
+.visor{position:fixed;inset:0;z-index:50;background:#111;color:#fff;display:flex;flex-direction:column}
+.visor .arriba{display:flex;align-items:center;gap:8px;padding:8px 10px}
+.visor .arriba .info{flex:1;font-size:13px;overflow:hidden}
+.visor .arriba .info b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.visor .lienzo{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;touch-action:pan-y}
+.visor .lienzo img{max-width:100%;max-height:100%;object-fit:contain}
+.visor .sello{position:absolute;top:14px;left:14px;font-family:var(--cond);font-weight:800;letter-spacing:.1em;padding:4px 10px;border:3px solid;font-size:18px;transform:rotate(-8deg)}
+.visor .sello.fuera{color:#ff6b5e;border-color:#ff6b5e}
+.visor .sello.dentro{color:#7fd38f;border-color:#7fd38f}
+.visor .datos{font-family:var(--mono);font-size:12px;padding:4px 12px;color:#cfcfcf}
+.visor .abajo{display:grid;grid-template-columns:56px 1fr 1fr 56px;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+.visor .abajo button{min-height:58px;border-radius:6px;border:2px solid #fff;background:transparent;color:#fff;font-size:17px;font-weight:700}
+.visor .abajo .d{border-color:#ff6b5e;color:#ff6b5e}
+.visor .abajo .c{border-color:#7fd38f;color:#7fd38f}
+.visor .abajo .d.on{background:#b3261e;color:#fff;border-color:#b3261e}
+.visor .abajo .c.on{background:#2f6b3a;color:#fff;border-color:#2f6b3a}
+
+/* Diálogos */
+.capa{position:fixed;inset:0;z-index:60;background:rgba(20,22,24,.6);display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:700px){.capa{align-items:center}}
+@media(max-width:420px){header h1{font-size:17px;letter-spacing:.03em}}
+.dialogo{
+  position:relative;background:var(--papel);width:100%;max-width:560px;max-height:92vh;overflow:auto;
+  border:2px solid var(--tinta);border-radius:8px 8px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))
+}
+@media(min-width:700px){.dialogo{border-radius:6px}}
+.dialogo::after{content:"";position:absolute;top:-2px;right:-2px;width:18px;height:18px;background:linear-gradient(225deg,rgba(20,22,24,.6) 50%,var(--naranja) 50%)}
+.dialogo h2{font-family:var(--cond);text-transform:uppercase;letter-spacing:.05em;margin:0 0 10px;font-size:20px}
+.campo{margin:12px 0}
+.campo>label{display:block;font-weight:600;margin-bottom:6px}
+.segmentos{display:flex;border:1.5px solid var(--tinta);border-radius:6px;overflow:hidden}
+.segmentos button{flex:1;min-height:46px;border:0;background:#fff;border-right:1.5px solid var(--tinta);font-size:15px}
+.segmentos button:last-child{border-right:0}
+.segmentos button.activo{background:var(--tinta);color:#fff}
+.check{display:flex;gap:10px;align-items:flex-start;padding:10px;background:#fff;border:1.5px solid var(--linea);border-radius:6px;margin:8px 0}
+.check input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--naranja)}
+.check span small{display:block;color:var(--tinta2);font-size:13px}
+.version{font-family:var(--mono);font-size:12px;color:var(--tinta2);text-align:center;margin-top:12px}
+.lista-log{font-family:var(--mono);font-size:12px;max-height:160px;overflow:auto;background:#fff;border:1px solid var(--linea);padding:6px}
+.aviso{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);z-index:80;background:var(--tinta);color:#fff;padding:12px 18px;border-radius:6px;border-left:5px solid var(--naranja);max-width:92vw;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+</style>
+</head>
+<body>
+
+<header>
+  <svg viewBox="0 0 160 160" aria-hidden="true" class="logo"><g transform="translate(30,0)"><path d="M10,12 H64 L90,38 V128 H10 Z" fill="#fff" stroke="#1f2428" stroke-width="6" stroke-linejoin="round"/><path d="M64,12 V38 H90 Z" fill="#e8730c" stroke="#1f2428" stroke-width="6" stroke-linejoin="round"/></g> <rect x="48" y="46" width="56" height="40" rx="3" fill="#7fd0ff"/><circle cx="88" cy="58" r="6.5" fill="#ffc21a"/><polygon points="49,85 67,61 79,74 87,66 103,85" fill="#1f6fc5"/> <g stroke="#1f2428" stroke-width="7" stroke-linecap="round"><path d="M50,100 H57 M68,100 H75 M86,100 H93"/><path d="M50,114 H57 M68,114 H75"/></g> <rect x="48" y="138" width="15" height="13" rx="2" fill="#e03a2f" stroke="#1f2428" stroke-width="4" transform="rotate(-22 55.5 144.5)"/><rect x="72" y="143" width="11" height="10" rx="2" fill="#e8730c" stroke="#1f2428" stroke-width="4" transform="rotate(10 77.5 148)"/><rect x="95" y="139" width="13" height="12" rx="2" fill="#e03a2f" stroke="#1f2428" stroke-width="4" transform="rotate(-12 101.5 145)"/> <path d="M22,24 Q25.6,40.4 42,44 Q25.6,47.6 22,64 Q18.4,47.6 2,44 Q18.4,40.4 22,24 Z" fill="#ffc21a" stroke="#1f2428" stroke-width="4" stroke-linejoin="round"/><path d="M20,79 Q21.62,86.38 29,88 Q21.62,89.62 20,97 Q18.38,89.62 11,88 Q18.38,86.38 20,79 Z" fill="#e8730c" stroke="#1f2428" stroke-width="4" stroke-linejoin="round"/><path d="M142,62 Q144.16,71.84 154,74 Q144.16,76.16 142,86 Q139.84,76.16 130,74 Q139.84,71.84 142,62 Z" fill="#ffc21a" stroke="#1f2428" stroke-width="4" stroke-linejoin="round"/> <circle cx="122" cy="118" r="18" fill="#2fa84f" stroke="#1f2428" stroke-width="5"/><path d="M114,118.5 L120,125 L131,112" fill="none" stroke="#fff" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h1>Cribado de fotos<small id="subtitulo">Limpia y ordena tu galería</small></h1>
+  <button class="btn-icono oculto" id="btnInicio" title="Empezar de nuevo" aria-label="Empezar de nuevo">⟲</button>
+  <button class="btn-icono" id="btnAjustes" title="Ajustes" aria-label="Ajustes">⚙</button>
+</header>
+
+<main>
+  <!-- INICIO -->
+  <section id="pInicio">
+    <div class="ficha">
+      <h2>¿Qué hace?</h2>
+      <p>Mira todas tus fotos y te separa las que seguramente sobran: <b>borrosas, oscuras, quemadas, repetidas, vacías</b> (foto del bolsillo, del techo…) y <b>muy pequeñas</b>. También te aparta capturas de pantalla y fotos de WhatsApp para que decidas tú.</p>
+      <p>Tú revisas, quitas o pones la marca de <b>FUERA</b> y al final se aplican los cambios.</p>
+      <div class="nota">Las fotos no salen de tu aparato: todo se analiza aquí mismo, sin internet.</div>
+    </div>
+
+    <div class="ficha oculto" id="fichaMovil">
+      <h2>Tu galería</h2>
+      <p>La app mira las fotos del móvil y te marca las que sobran. Al final las manda a la <b>papelera</b>, y desde ahí se pueden recuperar durante 30 días.</p>
+      <button class="boton naranja" id="btnGaleria">📱 Analizar mi galería</button>
+    </div>
+
+    <div class="ficha oculto" id="fichaApk">
+      <h2>Instálala en el móvil</h2>
+      <p>Con la app instalada puedes mirar toda la galería de golpe y mandar a la papelera las fotos que sobran, sin pasar por el ordenador. Se instala una vez y luego se actualiza sola.</p>
+      <a class="boton naranja" id="enlaceApk" style="text-decoration:none" href="https://github.com/diazsantamariaivan-lgtm/cribado-fotos/releases/latest/download/Cribado.apk">📲 Descargar la app Android</a>
+    </div>
+
+    <div class="ficha oculto" id="fichaSeguir">
+      <h2>Seguir donde lo dejaste</h2>
+      <p>Carpeta: <b id="nomUltima"></b></p>
+      <button class="boton naranja" id="btnSeguir">▶ Seguir con esta carpeta</button>
+    </div>
+
+    <div class="ficha" id="fichaElegir">
+      <h2>Elegir fotos</h2>
+      <button class="boton naranja" id="btnCarpeta">📁 Elegir carpeta de fotos<small id="txtCarpeta"></small></button>
+      <button class="boton claro" id="btnArchivos">🖼 Elegir fotos sueltas<small>Puedes marcar «Seleccionar todo»</small></button>
+      <input type="file" id="inCarpeta" webkitdirectory multiple class="oculto">
+      <input type="file" id="inArchivos" multiple accept="image/*,.heic,.heif" class="oculto">
+      <div class="nota" id="notaModo"></div>
+    </div>
+  </section>
+
+  <!-- ANALIZANDO -->
+  <section id="pAnalisis" class="oculto">
+    <div class="ficha">
+      <h2>Analizando fotos…</h2>
+      <div class="barra"><div id="barraProg"></div></div>
+      <div class="cifras" id="txtProg">Preparando…</div>
+      <p id="txtProg2" style="font-size:14px"></p>
+      <button class="boton claro" id="btnParar">Parar y ver lo analizado</button>
+    </div>
+  </section>
+
+  <!-- RESULTADOS -->
+  <section id="pResultados" class="oculto">
+    <div class="resumen" id="resumen"></div>
+    <div class="filtros" id="filtros"></div>
+    <p class="ayuda-filtro" id="ayudaFiltro"></p>
+    <div class="acciones-lote">
+      <button class="descartar" id="btnTodasFuera">✕ Marcar todas FUERA</button>
+      <button class="conservar" id="btnTodasDentro">✓ Conservar todas</button>
+    </div>
+    <div class="rejilla" id="rejilla"></div>
+  </section>
+</main>
+
+<div class="pie oculto" id="pie">
+  <div class="txt"><b id="pieN">0</b> fotos FUERA<br><span id="pieMB"></span></div>
+  <button class="boton naranja" id="btnAplicar">Aplicar</button>
+</div>
+
+<!-- VISOR -->
+<div class="visor oculto" id="visor">
+  <div class="arriba">
+    <button class="btn-icono" id="vCerrar" aria-label="Cerrar">✕</button>
+    <div class="info"><b id="vNombre"></b><span id="vMotivos"></span></div>
+    <span class="cifras" id="vPos"></span>
+  </div>
+  <div class="lienzo" id="vLienzo"><img id="vImg" alt=""><div class="sello" id="vSello"></div></div>
+  <div class="datos" id="vDatos"></div>
+  <div class="abajo">
+    <button id="vAnt" aria-label="Anterior">◀</button>
+    <button class="d" id="vFuera">✕ FUERA</button>
+    <button class="c" id="vDentro">✓ CONSERVAR</button>
+    <button id="vSig" aria-label="Siguiente">▶</button>
+  </div>
+</div>
+
+<!-- DIÁLOGO GENÉRICO -->
+<div class="capa oculto" id="capa"><div class="dialogo" id="dialogo"></div></div>
+
+<script>
+'use strict';
+const VERSION = '1.2';
+/* Carcasa Android (APK): da acceso a la galería. En el navegador no existe. */
+const NATIVO = (() => { try { return window.Galeria ? JSON.parse(window.Galeria.info()) : null; } catch(e) { return null; } })();
+const PUENTE_MIN = 1;
+const Nativo = {
+  n: 0, esp: {},
+  llamar(fn, ...args){ return new Promise(ok => { const id = 'c' + (++this.n); this.esp[id] = ok; try { window.Galeria[fn](id, ...args); } catch(e) { delete this.esp[id]; ok({ ok:false, error: e.message }); } }); }
+};
+window.__galeriaResp = (id, r) => { const f = Nativo.esp[id]; delete Nativo.esp[id]; if (f) f(r || {}); };
+const APP_ID = 'cribado-fotos';
+const CARPETA_FUERA = '_Cribado_Descartadas';
+const EXT_IMG = /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i;
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+/* Umbrales según exigencia */
+const NIVELES = {
+  suave:    { blur: 35,  dark: 30, bright: 238, flat: 7,  blancos: .55 },
+  normal:   { blur: 70,  dark: 42, bright: 230, flat: 10, blancos: .40 },
+  estricta: { blur: 130, dark: 55, bright: 222, flat: 14, blancos: .30 }
+};
+const ETIQUETAS = {
+  fuera:'FUERA', borrosa:'Borrosas', oscura:'Oscuras', quemada:'Quemadas', vacia:'Sin contenido',
+  repetida:'Repetidas', pequena:'Pequeñas', captura:'Capturas', whatsapp:'WhatsApp',
+  noleida:'No se pueden leer', buena:'Buenas', todas:'Todas'
+};
+const SINGULAR = { borrosa:'Borrosa', oscura:'Oscura', quemada:'Quemada', vacia:'Sin contenido', repetida:'Repetida', pequena:'Pequeña', captura:'Captura', whatsapp:'WhatsApp', noleida:'No se puede leer', buena:'Buena' };
+const AYUDAS = {
+  fuera:'Estas son las fotos marcadas para quitar. Toca una para salvarla. La lupa 🔍 la abre en grande.',
+  borrosa:'Fotos movidas o desenfocadas.',
+  oscura:'Fotos casi negras o muy oscuras.',
+  quemada:'Fotos casi blancas, con demasiada luz.',
+  vacia:'Fotos sin nada: del bolsillo, del techo, una pared lisa…',
+  repetida:'Fotos iguales o casi iguales. Se queda la mejor de cada grupo (★) y el resto va FUERA.',
+  pequena:'Imágenes muy pequeñas (miniaturas, iconos, stickers).',
+  captura:'Capturas de pantalla. No se marcan solas (puedes cambiarlo en Ajustes).',
+  whatsapp:'Imágenes recibidas por WhatsApp. No se marcan solas (puedes cambiarlo en Ajustes).',
+  noleida:'Fotos que este navegador no puede abrir (por ejemplo HEIC). No se tocan.',
+  buena:'Fotos sin problemas.',
+  todas:'Todas las fotos.'
+};
+const PROBLEMAS = ['borrosa','oscura','quemada','vacia','repetida','pequena'];
+
+/* ---------- Estado ---------- */
+const S = {
+  items: [], modo: null, raiz: null, filtro: 'fuera', parar: false,
+  cfg: { nivel:'normal', capturas:false, whatsapp:false },
+  dec: {}, visor: { lista:[], i:0, url:null }
+};
+
+/* ---------- Utilidades ---------- */
+const $ = id => document.getElementById(id);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const fmtN = n => n.toLocaleString('es-ES');
+const fmtMB = b => (b/1048576).toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1}) + ' MB';
+const fmtFecha = iso => { if (!iso) return '—'; const d = new Date(iso); if (isNaN(d)) return '—'; const p = n => String(n).padStart(2,'0'); return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+const fmtSeg = s => s < 60 ? `${Math.round(s)} s` : `${Math.floor(s/60)} min ${Math.round(s%60)} s`;
+function aviso(txt, ms=3200){ const a = el('div','aviso',txt); document.body.appendChild(a); setTimeout(()=>a.remove(), ms); }
+const esperar = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- Marca: favicon + manifest ---------- */
+(function marca(){
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><clipPath id="r"><rect width="512" height="512" rx="104"/></clipPath><pattern id="p" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="20" height="40" fill="rgba(255,255,255,.08)"/></pattern></defs><g clip-path="url(#r)"><rect width="512" height="512" fill="#e8730c"/><rect width="512" height="512" fill="url(#p)"/></g><g transform="translate(40,36) scale(2.7)"><g transform="translate(30,0)"><path d="M10,12 H64 L90,38 V128 H10 Z" fill="#fff" stroke="#1f2428" stroke-width="6" stroke-linejoin="round"/><path d="M64,12 V38 H90 Z" fill="#e8730c" stroke="#1f2428" stroke-width="6" stroke-linejoin="round"/></g> <rect x="48" y="46" width="56" height="40" rx="3" fill="#7fd0ff"/><circle cx="88" cy="58" r="6.5" fill="#ffc21a"/><polygon points="49,85 67,61 79,74 87,66 103,85" fill="#1f6fc5"/> <g stroke="#1f2428" stroke-width="7" stroke-linecap="round"><path d="M50,100 H57 M68,100 H75 M86,100 H93"/><path d="M50,114 H57 M68,114 H75"/></g> <rect x="48" y="138" width="15" height="13" rx="2" fill="#e03a2f" stroke="#1f2428" stroke-width="4" transform="rotate(-22 55.5 144.5)"/><rect x="72" y="143" width="11" height="10" rx="2" fill="#e8730c" stroke="#1f2428" stroke-width="4" transform="rotate(10 77.5 148)"/><rect x="95" y="139" width="13" height="12" rx="2" fill="#e03a2f" stroke="#1f2428" stroke-width="4" transform="rotate(-12 101.5 145)"/> <path d="M22,24 Q25.6,40.4 42,44 Q25.6,47.6 22,64 Q18.4,47.6 2,44 Q18.4,40.4 22,24 Z" fill="#ffc21a" stroke="#1f2428" stroke-width="4" stroke-linejoin="round"/><path d="M20,79 Q21.62,86.38 29,88 Q21.62,89.62 20,97 Q18.38,89.62 11,88 Q18.38,86.38 20,79 Z" fill="#e8730c" stroke="#1f2428" stroke-width="4" stroke-linejoin="round"/><path d="M142,62 Q144.16,71.84 154,74 Q144.16,76.16 142,86 Q139.84,76.16 130,74 Q139.84,71.84 142,62 Z" fill="#ffc21a" stroke="#1f2428" stroke-width="4" stroke-linejoin="round"/> <circle cx="122" cy="118" r="18" fill="#2fa84f" stroke="#1f2428" stroke-width="5"/><path d="M114,118.5 L120,125 L131,112" fill="none" stroke="#fff" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
+  const ico = 'data:image/svg+xml,' + encodeURIComponent(svg);
+  $('favicon').href = ico;
+  try {
+    const man = { name:'Cribado de fotos', short_name:'Cribado', start_url: location.href.split('#')[0], display:'standalone', background_color:'#f2efe6', theme_color:'#1f2428', icons:[{src:ico,sizes:'any',type:'image/svg+xml',purpose:'any'}] };
+    $('manifest').href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man));
+  } catch(e){}
+})();
+
+/* ---------- IndexedDB ---------- */
+const DB = {
+  db: null,
+  abrir(){ return new Promise((ok, mal) => {
+    const r = indexedDB.open('cribadoFotos', 1);
+    r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('analisis'); d.createObjectStore('kv'); };
+    r.onsuccess = () => { this.db = r.result; ok(); };
+    r.onerror = () => mal(r.error);
+  });},
+  get(store, k){ return new Promise((ok) => { try { const r = this.db.transaction(store).objectStore(store).get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(undefined); } catch(e){ ok(undefined); } }); },
+  put(store, k, v){ return new Promise((ok) => { try { const t = this.db.transaction(store,'readwrite'); t.objectStore(store).put(v, k); t.oncomplete = () => ok(true); t.onerror = () => ok(false); } catch(e){ ok(false); } }); },
+  clear(store){ return new Promise((ok) => { const t = this.db.transaction(store,'readwrite'); t.objectStore(store).clear(); t.oncomplete = () => ok(); t.onerror = () => ok(); }); }
+};
+let guardarDecTimer = null;
+function guardarDec(){ clearTimeout(guardarDecTimer); guardarDecTimer = setTimeout(() => DB.put('kv','decisiones', S.dec), 400); }
+function guardarCfg(){ DB.put('kv','cfg', S.cfg); }
+
+/* ---------- Lectura de cabecera (EXIF / tamaño) ---------- */
+async function leerCabecera(file){
+  const r = {};
+  try {
+    const v = new DataView(await file.slice(0, 262144).arrayBuffer());
+    if (v.byteLength > 4 && v.getUint16(0) === 0xFFD8) {
+      let o = 2;
+      while (o + 4 < v.byteLength) {
+        if (v.getUint8(o) !== 0xFF) break;
+        const m = v.getUint8(o+1);
+        if (m === 0xFF) { o++; continue; }
+        if (m === 0xD8 || m === 0x01 || (m >= 0xD0 && m <= 0xD7)) { o += 2; continue; }
+        const len = v.getUint16(o+2);
+        if (m === 0xE1 && o + 10 < v.byteLength && v.getUint32(o+4) === 0x45786966) leerExif(v, o+10, r);
+        if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) { r.h = v.getUint16(o+5); r.w = v.getUint16(o+7); break; }
+        if (m === 0xDA) break;
+        o += 2 + len;
+      }
+      if (r.orient >= 5 && r.orient <= 8 && r.w) { const t = r.w; r.w = r.h; r.h = t; }
+    } else if (v.byteLength > 24 && v.getUint32(0) === 0x89504E47) {
+      r.png = true; r.w = v.getUint32(16); r.h = v.getUint32(20);
+    }
+  } catch(e) {}
+  return r;
+}
+function leerExif(v, t, r){
+  const le = v.getUint16(t) === 0x4949;
+  const u16 = o => v.getUint16(o, le), u32 = o => v.getUint32(o, le);
+  const txt = (o, n) => { let s=''; for (let i=0; i<n && o+i<v.byteLength; i++){ const c=v.getUint8(o+i); if(!c) break; s+=String.fromCharCode(c);} return s.trim(); };
+  const ifd = (off, cb) => {
+    const p = t + off; if (p + 2 > v.byteLength) return;
+    const n = u16(p);
+    for (let i=0; i<n && i<400; i++){ const e = p+2+i*12; if (e+12 > v.byteLength) break; cb(u16(e), u16(e+2), u32(e+4), e+8); }
+  };
+  const valTxt = (count, vo) => txt(count > 4 ? t + u32(vo) : vo, count);
+  let exifOff = 0;
+  ifd(u32(t+4), (tag, type, count, vo) => {
+    if (tag === 0x010F) r.make = valTxt(count, vo);
+    else if (tag === 0x0110) r.model = valTxt(count, vo);
+    else if (tag === 0x0131) r.software = valTxt(count, vo);
+    else if (tag === 0x0112) r.orient = u16(vo);
+    else if (tag === 0x0132 && !r.dto) r.dt = valTxt(count, vo);
+    else if (tag === 0x8769) exifOff = u32(vo);
+  });
+  if (exifOff) ifd(exifOff, (tag, type, count, vo) => { if (tag === 0x9003) r.dto = valTxt(count, vo); });
+}
+function fechaExif(s){
+  const m = /^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(s || '');
+  if (!m || m[1] === '0000') return null;
+  const d = new Date(+m[1], m[2]-1, +m[3], +m[4], +m[5], +m[6]);
+  return isNaN(d) ? null : d.toISOString();
+}
+function fechaNombre(n){
+  const m = /(20\d{2}|19\d{2})[-_.]?(\d{2})[-_.]?(\d{2})(?:[-_ .T]?(\d{2})[-_.]?(\d{2})[-_.]?(\d{2}))?/.exec(n);
+  if (!m) return null;
+  const mes = +m[2], dia = +m[3];
+  if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return null;
+  const h = m[4] ? +m[4] : 12, mi = m[5] ? +m[5] : 0, se = m[6] ? +m[6] : 0;
+  if (h > 23 || mi > 59 || se > 59) return new Date(+m[1], mes-1, dia, 12).toISOString();
+  return new Date(+m[1], mes-1, dia, h, mi, se).toISOString();
+}
+
+/* ---------- Análisis de píxeles ---------- */
+function popc(x){ x = x - ((x >>> 1) & 0x55555555); x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return (((x + (x >>> 4)) & 0x0F0F0F0F) * 0x01010101) >>> 24; }
+function hamming(a, b){ return popc(a.h1 ^ b.h1) + popc(a.h2 ^ b.h2); }
+
+const LIENZOS = { a: [], m: [] };
+function lienzo(tipo){ return LIENZOS[tipo].pop() || (typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(1,1) : document.createElement('canvas')); }
+
+async function analizar(file){
+  const cab = await leerCabecera(file);
+  const res = { w: cab.w || 0, h: cab.h || 0, make: cab.make || '', model: cab.model || '', software: cab.software || '', png: !!cab.png, ok: false };
+  res.fecha = fechaExif(cab.dto) || fechaExif(cab.dt) || fechaNombre(file.name) || (file.lastModified ? new Date(file.lastModified).toISOString() : null);
+  res.fechaFuente = cab.dto || cab.dt ? 'exif' : (fechaNombre(file.name) ? 'nombre' : 'archivo');
+  let bmp;
+  try {
+    const opc = (res.w > 512) ? { resizeWidth: 512, resizeQuality: 'medium' } : {};
+    bmp = await createImageBitmap(file, opc);
+  } catch(e) {
+    try { bmp = await decodificarImg(file); } catch(e2) { return res; }
+  }
+  return pixeles(bmp, res, file.name);
+}
+/* Foto de la galería del móvil: la carcasa da una miniatura de 512 px ya preparada */
+async function analizarNativo(x){
+  const res = { w: x.mw || 0, h: x.mh || 0, make:'', model:'', software:'', png: /png/i.test(x.mime || '') || /\.png$/i.test(x.name), ok:false };
+  if (!res.w) res.dimDesconocida = true;
+  res.fecha = x.lastModified ? new Date(x.lastModified).toISOString() : fechaNombre(x.name);
+  res.fechaFuente = 'galeria';
+  let bmp;
+  try {
+    const r = await fetch('__galeria/mini/' + x.id);
+    if (!r.ok) throw new Error('sin miniatura');
+    bmp = await createImageBitmap(await r.blob());
+  } catch(e) { return res; }
+  return pixeles(bmp, res, x.name);
+}
+async function pixeles(bmp, res, nombre){
+  try {
+    let W = bmp.width, H = bmp.height;
+    if (!res.w) { res.w = W; res.h = H; }
+    if (W > 512) { H = Math.round(H * 512 / W); W = 512; }
+    const c = lienzo('a'); c.width = W; c.height = H;
+    const cx = c.getContext('2d', { willReadFrequently: true });
+    cx.drawImage(bmp, 0, 0, W, H);
+    const px = cx.getImageData(0, 0, W, H).data;
+    Object.assign(res, medir(px, W, H));
+    // miniatura
+    const t = lienzo('m'); const lado = 220; const k = lado / Math.min(W, H);
+    t.width = lado; t.height = lado;
+    const tx = t.getContext('2d');
+    const tw = W * k, th = H * k;
+    tx.drawImage(c, (lado - tw)/2, (lado - th)/2, tw, th);
+    res.mini = t.convertToBlob ? await t.convertToBlob({ type:'image/jpeg', quality:.72 }) : await new Promise(ok => t.toBlob(ok, 'image/jpeg', .72));
+    LIENZOS.a.push(c); LIENZOS.m.push(t);
+    res.ok = true;
+  } catch(e) { console.warn('Error analizando', nombre, e); }
+  try { bmp.close && bmp.close(); } catch(e){}
+  return res;
+}
+function decodificarImg(file){
+  return new Promise((ok, mal) => {
+    const u = URL.createObjectURL(file); const i = new Image();
+    i.onload = () => { URL.revokeObjectURL(u); ok(i); };
+    i.onerror = () => { URL.revokeObjectURL(u); mal(new Error('no decodifica')); };
+    i.src = u;
+  });
+}
+function medir(px, W, H){
+  const n = W * H, g = new Float32Array(n);
+  let suma = 0, suma2 = 0, sr = 0, sg = 0, sb = 0, oscuros = 0, blancos = 0;
+  const hist = new Uint32Array(256);
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    const r = px[j], gg = px[j+1], b = px[j+2];
+    const y = 0.299*r + 0.587*gg + 0.114*b;
+    g[i] = y; suma += y; suma2 += y*y; sr += r; sg += gg; sb += b;
+    hist[y|0]++;
+    if (y < 25) oscuros++; else if (y > 248) blancos++;
+  }
+  const media = suma / n, desv = Math.sqrt(Math.max(0, suma2/n - media*media));
+  let acc = 0, p95 = 255; for (let v = 0; v < 256; v++){ acc += hist[v]; if (acc >= n*0.95){ p95 = v; break; } }
+  // Nitidez: varianza del laplaciano por zonas (4x4); media de las 3 zonas más nítidas
+  const ZX = 4, ZY = 4, zs = new Float64Array(ZX*ZY), zs2 = new Float64Array(ZX*ZY), zn = new Uint32Array(ZX*ZY);
+  let gs = 0, gs2 = 0, gn = 0;
+  for (let y = 1; y < H-1; y++) {
+    const zy = Math.min(ZY-1, (y * ZY / H) | 0), f = y*W;
+    for (let x = 1; x < W-1; x++) {
+      const i = f + x;
+      const L = 4*g[i] - g[i-1] - g[i+1] - g[i-W] - g[i+W];
+      const z = zy*ZX + Math.min(ZX-1, (x * ZX / W) | 0);
+      zs[z] += L; zs2[z] += L*L; zn[z]++;
+      gs += L; gs2 += L*L; gn++;
+    }
+  }
+  const vz = [];
+  for (let z = 0; z < ZX*ZY; z++) if (zn[z]) { const m = zs[z]/zn[z]; vz.push(zs2[z]/zn[z] - m*m); }
+  vz.sort((a,b) => b-a);
+  const top = vz.slice(0, 3);
+  const nitidez = top.length ? top.reduce((a,b)=>a+b,0)/top.length : 0;
+  const nitGlobal = gn ? (gs2/gn - (gs/gn)**2) : 0;
+  // dHash 9x8
+  const cel = new Float64Array(72), celn = new Uint32Array(72);
+  for (let y = 0; y < H; y++) { const cy = Math.min(7, (y*8/H)|0); for (let x = 0; x < W; x++) { const k = cy*9 + Math.min(8, (x*9/W)|0); cel[k] += g[y*W+x]; celn[k]++; } }
+  for (let k = 0; k < 72; k++) cel[k] = celn[k] ? cel[k]/celn[k] : 0;
+  let h1 = 0, h2 = 0, bit = 0;
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++, bit++) {
+    if (cel[y*9+x] > cel[y*9+x+1]) { if (bit < 32) h1 |= (1 << bit); else h2 |= (1 << (bit-32)); }
+  }
+  return {
+    media: +media.toFixed(1), desv: +desv.toFixed(1), p95, pOscuro: +(oscuros/n).toFixed(3), pBlanco: +(blancos/n).toFixed(3),
+    nitidez: +nitidez.toFixed(1), nitGlobal: +nitGlobal.toFixed(1), h1: h1 >>> 0, h2: h2 >>> 0,
+    rgb: [Math.round(sr/n), Math.round(sg/n), Math.round(sb/n)]
+  };
+}
+
+/* ---------- Clasificación ---------- */
+function clasificar(){
+  const T = NIVELES[S.cfg.nivel] || NIVELES.normal;
+  // grupos de repetidas
+  const it = S.items.filter(x => x.a && x.a.ok);
+  for (const x of S.items) { x.grupo = null; x.mejor = false; }
+  const padre = new Map(); it.forEach((x, i) => padre.set(i, i));
+  const raizUF = i => { while (padre.get(i) !== i) { padre.set(i, padre.get(padre.get(i))); i = padre.get(i); } return i; };
+  const unir = (a, b) => { a = raizUF(a); b = raizUF(b); if (a !== b) padre.set(b, a); };
+  const tiempos = it.map(x => x.a.fecha ? Date.parse(x.a.fecha) : NaN);
+  for (let i = 0; i < it.length; i++) {
+    const A = it[i].a; if (A.desv < 12) continue;
+    for (let j = i+1; j < it.length; j++) {
+      const B = it[j].a; if (B.desv < 12) continue;
+      const d = hamming(A, B);
+      if (d > 10) continue;
+      const dc = Math.abs(A.rgb[0]-B.rgb[0]) + Math.abs(A.rgb[1]-B.rgb[1]) + Math.abs(A.rgb[2]-B.rgb[2]);
+      if (d <= 4 && dc < 45) { unir(i, j); continue; }
+      if (Math.abs(tiempos[i] - tiempos[j]) <= 120000 && dc < 30) unir(i, j);
+    }
+  }
+  const grupos = new Map();
+  it.forEach((x, i) => { const r = raizUF(i); if (!grupos.has(r)) grupos.set(r, []); grupos.get(r).push(x); });
+  let gid = 0;
+  for (const lista of grupos.values()) {
+    if (lista.length < 2) continue;
+    gid++;
+    let mejor = null, pm = -Infinity;
+    for (const x of lista) {
+      const a = x.a;
+      // primero calidad de la foto (resolución y nitidez), luego que no sea copia de WhatsApp/captura
+      let p = 2 * Math.log10(1 + a.w * a.h) + Math.log10(1 + Math.min(a.nitidez, 3000));
+      if (a.nitidez < T.blur) p -= 3;
+      if (a.media < T.dark || a.media > T.bright) p -= 2;
+      if (a.w * a.h < 250000) p -= 3;
+      if (/-WA\d{3,}|screenshot|captura/i.test(x.name) || /whatsapp/i.test(x.path)) p -= 1.5;
+      if (a.make) p += 0.5;
+      p += Math.min(x.size, 2e7) / 1e9;
+      if (p > pm) { pm = p; mejor = x; }
+      x.grupo = gid;
+    }
+    mejor.mejor = true;
+  }
+  S.nGrupos = gid;
+  for (const x of S.items) {
+    const t = new Set(), a = x.a, nom = x.name;
+    if (/screenshot|screen_?shot|captura|scrn|pantallazo/i.test(nom) || /screenshots|capturas/i.test(x.path)) t.add('captura');
+    if (/-WA\d{3,}/i.test(nom) || /whatsapp/i.test(x.path)) t.add('whatsapp');
+    if (!a || !a.ok) { t.add('noleida'); x.tags = t; continue; }
+    if (!t.has('captura') && a.png && !a.make && a.w >= 600 && a.h/a.w >= 1.7) t.add('captura');
+    const oscura = a.media < T.dark && a.p95 < 140;
+    const quemada = a.media > T.bright || a.pBlanco > T.blancos;
+    const vacia = oscura ? a.desv < 3 : a.desv < T.flat;
+    if (oscura) t.add('oscura');
+    if (quemada) t.add('quemada');
+    if (vacia) t.add('vacia');
+    if (!oscura && !vacia && !t.has('captura') && a.nitidez < T.blur) t.add('borrosa');
+    if (!a.dimDesconocida && a.w * a.h < 250000 && !t.has('captura')) t.add('pequena');
+    if (x.grupo && !x.mejor) t.add('repetida');
+    if (![...t].some(k => k !== 'buena')) t.add('buena');
+    x.tags = t;
+  }
+}
+function sugerida(x){
+  const t = x.tags || new Set();
+  if (t.has('noleida')) return 'dentro';
+  if (PROBLEMAS.some(p => t.has(p))) return 'fuera';
+  if (S.cfg.capturas && t.has('captura')) return 'fuera';
+  if (S.cfg.whatsapp && t.has('whatsapp')) return 'fuera';
+  return 'dentro';
+}
+const decision = x => S.dec[x.key] || sugerida(x);
+function motivoTxt(x){
+  const orden = ['noleida','repetida','vacia','oscura','quemada','borrosa','pequena','captura','whatsapp'];
+  const ks = orden.filter(k => x.tags && x.tags.has(k));
+  return ks.length ? ks.map(k => SINGULAR[k]).join(' · ') : '';
+}
+
+/* ---------- Elegir fotos ---------- */
+const hayCarpetaReal = 'showDirectoryPicker' in window;
+function prepararInicio(){
+  $('txtCarpeta').textContent = hayCarpetaReal ? 'Podrá mover las que sobren y ordenarlas' : 'Solo para analizar y marcar';
+  $('notaModo').textContent = hayCarpetaReal
+    ? 'En este navegador la app puede mover las fotos que sobran a una carpeta aparte («' + CARPETA_FUERA + '») y ordenar el resto por año y mes. No borra nada por su cuenta.'
+    : 'En el móvil el navegador no deja mover ni borrar fotos. La app te marca las que sobran y te da la lista. Para que las mueva ella sola, usa la app en el ordenador (Chrome o Edge) con las fotos copiadas del móvil.';
+}
+async function elegirCarpeta(){
+  if (hayCarpetaReal) {
+    let raiz;
+    try { raiz = await window.showDirectoryPicker({ id: 'cribado', mode: 'readwrite' }); }
+    catch(e) { if (e.name !== 'AbortError') aviso('No se pudo abrir la carpeta: ' + e.message); return; }
+    S.modo = 'carpeta'; S.raiz = raiz;
+    DB.put('kv', 'raiz', raiz);
+    await cargarDesdeRaiz();
+  } else {
+    $('inCarpeta').click();
+  }
+}
+async function cargarDesdeRaiz(){
+  mostrar('pAnalisis'); $('txtProg').textContent = 'Buscando fotos en la carpeta…'; $('barraProg').style.width = '0';
+  const lista = [];
+  async function recorrer(dir, ruta){
+    for await (const [nombre, h] of dir.entries()) {
+      if (nombre.startsWith('.') || nombre === CARPETA_FUERA) continue;
+      if (h.kind === 'directory') await recorrer(h, ruta.concat(nombre));
+      else if (EXT_IMG.test(nombre)) lista.push({ name: nombre, dirs: ruta, handle: h, parent: dir });
+      if (lista.length % 200 === 0) $('txtProg').textContent = `Buscando fotos… ${fmtN(lista.length)}`;
+    }
+  }
+  try { await recorrer(S.raiz, []); } catch(e) { aviso('Error leyendo la carpeta: ' + e.message); mostrar('pInicio'); return; }
+  const entradas = [];
+  for (const e of lista) {
+    try {
+      const f = await e.handle.getFile();
+      entradas.push({ name: e.name, path: e.dirs.join('/'), dirs: e.dirs, size: f.size, lastModified: f.lastModified, file: f, handle: e.handle, parent: e.parent });
+    } catch(err) {}
+  }
+  await procesar(entradas);
+}
+async function empezarGaleria(){
+  const p = await Nativo.llamar('pedirPermiso');
+  if (!p.ok) { aviso('Sin permiso para ver las fotos. Actívalo en Ajustes del móvil › Aplicaciones › Cribado › Permisos › Fotos.', 7000); return; }
+  let lista = [];
+  try { lista = JSON.parse(window.Galeria.listar()); } catch(e) {}
+  if (!lista.length) { aviso('No se ha encontrado ninguna foto en la galería.'); return; }
+  const alb = new Map();
+  for (const f of lista) { const k = f.album || 'Otras'; alb.set(k, (alb.get(k) || 0) + 1); }
+  const quitados = new Set(await DB.get('kv', 'albumesQuitados') || []);
+  dialogo(d => {
+    d.append(el('h2', null, '¿Qué álbumes miro?'));
+    d.append(el('p', null, `Hay ${fmtN(lista.length)} fotos. Quita los álbumes que no quieras revisar.`));
+    const marcas = [];
+    const btn = botonD('', 'naranja', async () => {
+      const elegidos = marcas.filter(m => m.i.checked).map(m => m.k);
+      await DB.put('kv', 'albumesQuitados', marcas.filter(m => !m.i.checked).map(m => m.k));
+      if (!elegidos.length) { aviso('Elige al menos un álbum.'); return; }
+      cerrarDialogo(); cargarGaleria(elegidos, lista);
+    });
+    const contarSel = () => { const n = marcas.filter(m => m.i.checked).reduce((a, m) => a + alb.get(m.k), 0); btn.textContent = `Analizar ${fmtN(n)} fotos`; btn.disabled = !n; };
+    for (const [k, n] of [...alb].sort((a, b) => b[1] - a[1])) {
+      const l = el('label', 'check'); const i = el('input'); i.type = 'checkbox'; i.checked = !quitados.has(k); i.onchange = contarSel;
+      const sp = el('span', null, k); sp.append(el('small', null, fmtN(n) + (n === 1 ? ' foto' : ' fotos'))); l.append(i, sp); d.append(l); marcas.push({ k, i });
+    }
+    contarSel(); d.append(btn, botonD('Cancelar', 'claro', cerrarDialogo));
+  });
+}
+function cargarGaleria(albumes, lista){
+  if (!lista) { try { lista = JSON.parse(window.Galeria.listar()); } catch(e) { lista = []; } }
+  S.albumes = albumes;
+  const sel = albumes ? new Set(albumes) : null;
+  const entradas = lista.filter(f => !sel || sel.has(f.album || 'Otras')).map(f => ({
+    name: f.nombre, path: (f.ruta || f.album || '').replace(/\/$/, ''), dirs: [], size: f.tam, lastModified: f.fecha,
+    file: null, id: f.id, nativo: true, mw: f.w, mh: f.h, mime: f.mime
+  }));
+  if (!entradas.length) { aviso('No hay fotos en esos álbumes.'); mostrar('pInicio'); return; }
+  S.modo = 'galeria'; S.raiz = null;
+  procesar(entradas);
+}
+function desdeInput(files){
+  const entradas = [];
+  for (const f of files) {
+    if (!EXT_IMG.test(f.name) && !(f.type || '').startsWith('image/')) continue;
+    const rel = f.webkitRelativePath || '';
+    const dirs = rel ? rel.split('/').slice(0, -1) : [];
+    if (dirs.includes(CARPETA_FUERA)) continue;
+    entradas.push({ name: f.name, path: dirs.join('/'), dirs, size: f.size, lastModified: f.lastModified, file: f });
+  }
+  if (!entradas.length) { aviso('No se ha encontrado ninguna foto.'); return; }
+  S.modo = 'archivos'; S.raiz = null;
+  procesar(entradas);
+}
+
+/* ---------- Proceso de análisis ---------- */
+async function procesar(entradas){
+  mostrar('pAnalisis');
+  S.parar = false;
+  S.items = entradas.map(e => Object.assign(e, { key: e.name + '|' + e.size, a: null, tags: null }));
+  const total = S.items.length;
+  let hechos = 0, nuevos = 0, idx = 0;
+  const t0 = performance.now();
+  const pintar = () => {
+    $('barraProg').style.width = (100 * hechos / total).toFixed(1) + '%';
+    $('txtProg').textContent = `${fmtN(hechos)} de ${fmtN(total)} fotos`;
+    if (nuevos > 5) {
+      const porFoto = (performance.now() - t0) / 1000 / nuevos;
+      $('txtProg2').textContent = 'Tiempo que falta: unos ' + fmtSeg(porFoto * (total - hechos)) + '. No cierres esta pantalla.';
+    }
+  };
+  async function trabajador(){
+    while (!S.parar && idx < total) {
+      const x = S.items[idx++];
+      let a = await DB.get('analisis', x.key);
+      if (!a) {
+        a = x.nativo ? await analizarNativo(x) : await analizar(x.file);
+        nuevos++;
+        await DB.put('analisis', x.key, a);
+      }
+      x.a = a; hechos++;
+      if (hechos % 4 === 0 || hechos === total) pintar();
+    }
+  }
+  const nT = Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 2) - 1));
+  await Promise.all(Array.from({ length: nT }, trabajador));
+  if (S.parar) S.items = S.items.filter(x => x.a);
+  pintar();
+  verResultados();
+}
+
+/* ---------- Pantallas ---------- */
+function altoCabecera(){ document.documentElement.style.setProperty('--alto-cab', document.querySelector('header').offsetHeight + 'px'); }
+addEventListener('resize', altoCabecera);
+function mostrar(id){
+  for (const s of ['pInicio','pAnalisis','pResultados']) $(s).classList.toggle('oculto', s !== id);
+  $('pie').classList.toggle('oculto', id !== 'pResultados');
+  $('btnInicio').classList.toggle('oculto', id === 'pInicio');
+  window.scrollTo(0, 0); altoCabecera();
+}
+function verResultados(){
+  clasificar();
+  // orden: por fecha, las más nuevas primero
+  S.items.sort((a, b) => (b.a && b.a.fecha || '').localeCompare(a.a && a.a.fecha || ''));
+  for (const x of S.items) crearTarjeta(x);
+  mostrar('pResultados');
+  if (!S.items.some(x => decision(x) === 'fuera')) S.filtro = 'todas';
+  pintarTodo();
+  $('subtitulo').textContent = (S.modo === 'carpeta' ? '📁 ' + S.raiz.name : S.modo === 'galeria' ? '📱 Galería del móvil' : 'Fotos elegidas') + ' · ' + fmtN(S.items.length) + ' fotos';
+}
+function contar(){
+  const c = { fuera:0, todas:S.items.length }; let bytes = 0;
+  for (const k of Object.keys(ETIQUETAS)) if (!(k in c)) c[k] = 0;
+  for (const x of S.items) {
+    if (decision(x) === 'fuera') { c.fuera++; bytes += x.size; }
+    for (const t of x.tags) c[t]++;
+  }
+  c.bytes = bytes;
+  return c;
+}
+function pintarTodo(){ pintarResumen(); pintarFiltros(); pintarRejilla(); }
+function pintarResumen(){
+  const c = contar();
+  const r = $('resumen'); r.replaceChildren();
+  const d = (cls, n, txt) => { const e = el('div','dato ' + cls); e.append(el('b', null, fmtN(n)), el('span', null, txt)); r.append(e); };
+  d('', c.todas, 'fotos en total');
+  d('fuera', c.fuera, 'marcadas FUERA');
+  d('dentro', c.todas - c.fuera, 'se quedan');
+  const e = el('div','dato'); e.append(el('b', null, fmtMB(c.bytes)), el('span', null, 'de espacio que liberas')); r.append(e);
+  $('pieN').textContent = fmtN(c.fuera);
+  $('pieMB').textContent = fmtMB(c.bytes) + ' · de ' + fmtN(c.todas);
+}
+function pintarFiltros(){
+  const c = contar(), f = $('filtros'); f.replaceChildren();
+  const orden = ['fuera','borrosa','oscura','quemada','vacia','repetida','pequena','captura','whatsapp','noleida','buena','todas'];
+  for (const k of orden) {
+    if (k !== 'fuera' && k !== 'todas' && !c[k]) continue;
+    const b = el('button', 'chip' + (S.filtro === k ? ' activo' : '') + (PROBLEMAS.includes(k) || k === 'fuera' ? ' problema' : ''));
+    b.append(document.createTextNode(ETIQUETAS[k]), el('b', null, fmtN(k === 'repetida' ? c.repetida : c[k])));
+    b.onclick = () => { S.filtro = k; pintarFiltros(); pintarRejilla(); window.scrollTo({ top: $('resumen').offsetTop + $('resumen').offsetHeight - document.querySelector('header').offsetHeight }); };
+    f.append(b);
+  }
+  $('ayudaFiltro').textContent = AYUDAS[S.filtro] || '';
+}
+function visibles(){
+  const f = S.filtro;
+  if (f === 'todas') return S.items;
+  if (f === 'fuera') return S.items.filter(x => decision(x) === 'fuera');
+  if (f === 'repetida') {
+    const gs = new Map();
+    for (const x of S.items) if (x.grupo) { if (!gs.has(x.grupo)) gs.set(x.grupo, []); gs.get(x.grupo).push(x); }
+    const out = [];
+    for (const lista of gs.values()) { lista.sort((a, b) => (b.mejor - a.mejor)); out.push(...lista); }
+    return out;
+  }
+  return S.items.filter(x => x.tags.has(f));
+}
+function crearTarjeta(x){
+  if (x.el) return;
+  const d = el('div', 'foto');
+  const img = el('img'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+  if (x.a && x.a.mini) { x.mini = URL.createObjectURL(x.a.mini); img.src = x.mini; }
+  const mot = el('span', 'motivo');
+  const lupa = el('button', 'lupa', '🔍'); lupa.setAttribute('aria-label', 'Ver en grande');
+  lupa.onclick = ev => { ev.stopPropagation(); abrirVisor(x); };
+  d.append(img, mot, lupa);
+  d.onclick = () => { alternar(x); };
+  x.el = d; x.elMot = mot;
+}
+function refrescarTarjeta(x){
+  const dec = decision(x);
+  x.el.classList.toggle('fuera', dec === 'fuera');
+  x.el.classList.toggle('salvada', dec === 'dentro' && S.dec[x.key] === 'dentro' && sugerida(x) === 'fuera');
+  const m = motivoTxt(x);
+  x.elMot.textContent = m; x.elMot.classList.toggle('oculto', !m);
+  let est = x.el.querySelector('.estrella');
+  if (x.mejor && S.filtro === 'repetida') { if (!est) { est = el('span', 'estrella', '★ MEJOR'); x.el.append(est); } }
+  else if (est) est.remove();
+}
+function pintarRejilla(){
+  const r = $('rejilla'), lista = visibles();
+  r.replaceChildren();
+  if (!lista.length) { r.append(el('div', 'vacio', S.filtro === 'fuera' ? 'No hay fotos marcadas FUERA. ¡Tu galería está limpia!' : 'No hay fotos aquí.')); return; }
+  const frag = document.createDocumentFragment();
+  let g = null, ng = 0;
+  for (const x of lista) {
+    if (S.filtro === 'repetida' && x.grupo !== g) { g = x.grupo; ng++; frag.append(el('div', 'grupo-cab', `Grupo ${ng} · ${lista.filter(y => y.grupo === g).length} fotos`)); }
+    refrescarTarjeta(x); frag.append(x.el);
+  }
+  r.append(frag);
+}
+function poner(x, dec){
+  if (dec === sugerida(x)) delete S.dec[x.key]; else S.dec[x.key] = dec;
+  guardarDec(); refrescarTarjeta(x); pintarResumen();
+}
+function alternar(x){ poner(x, decision(x) === 'fuera' ? 'dentro' : 'fuera'); actualizarChips(); }
+let chipTimer = null;
+function actualizarChips(){ clearTimeout(chipTimer); chipTimer = setTimeout(() => { const sc = $('filtros').scrollLeft; pintarFiltros(); $('filtros').scrollLeft = sc; }, 250); }
+function lote(dec){
+  const lista = visibles();
+  if (!lista.length) return;
+  for (const x of lista) poner(x, dec);
+  pintarFiltros();
+  aviso((dec === 'fuera' ? 'Marcadas FUERA: ' : 'Conservadas: ') + fmtN(lista.length));
+}
+
+/* ---------- Visor ---------- */
+async function abrirVisor(x){
+  S.visor.lista = visibles();
+  S.visor.i = Math.max(0, S.visor.lista.indexOf(x));
+  $('visor').classList.remove('oculto');
+  document.body.style.overflow = 'hidden';
+  await pintarVisor();
+}
+async function pintarVisor(){
+  const V = S.visor, x = V.lista[V.i]; if (!x) return cerrarVisor();
+  $('vNombre').textContent = x.name;
+  $('vMotivos').textContent = motivoTxt(x) || 'Sin problemas';
+  $('vPos').textContent = `${V.i + 1}/${V.lista.length}`;
+  const a = x.a || {};
+  $('vDatos').textContent = `${fmtFecha(a.fecha)} · ${a.w || '?'}×${a.h || '?'} · ${fmtMB(x.size)} · nitidez ${a.nitidez != null ? Math.round(a.nitidez) : '—'} · luz ${a.media != null ? Math.round(a.media) : '—'}${a.model ? ' · ' + a.model : ''}${x.path ? ' · ' + x.path : ''}`;
+  const dec = decision(x);
+  $('vSello').textContent = dec === 'fuera' ? 'FUERA' : 'SE QUEDA';
+  $('vSello').className = 'sello ' + (dec === 'fuera' ? 'fuera' : 'dentro');
+  $('vFuera').classList.toggle('on', dec === 'fuera');
+  $('vDentro').classList.toggle('on', dec !== 'fuera');
+  if (V.url) URL.revokeObjectURL(V.url);
+  V.url = null;
+  if (x.nativo) { $('vImg').src = '__galeria/foto/' + x.id; $('vImg').onerror = () => { if (x.mini) $('vImg').src = x.mini; }; return; }
+  try {
+    const f = x.file || (x.handle && await x.handle.getFile());
+    V.url = URL.createObjectURL(f);
+    $('vImg').src = V.url;
+  } catch(e) { $('vImg').src = x.mini || ''; }
+  $('vImg').onerror = () => { if (x.mini) $('vImg').src = x.mini; };
+}
+function cerrarVisor(){
+  $('visor').classList.add('oculto'); document.body.style.overflow = '';
+  if (S.visor.url) URL.revokeObjectURL(S.visor.url); S.visor.url = null; $('vImg').removeAttribute('src');
+  actualizarChips();
+}
+function moverVisor(d){ const V = S.visor; const n = V.i + d; if (n < 0 || n >= V.lista.length) return; V.i = n; pintarVisor(); }
+function decidirVisor(dec){
+  const x = S.visor.lista[S.visor.i]; if (!x) return;
+  poner(x, dec); pintarVisor();
+  setTimeout(() => moverVisor(1), 180);
+}
+
+/* ---------- Diálogos ---------- */
+function dialogo(construir){
+  const d = $('dialogo'); d.replaceChildren(); construir(d);
+  $('capa').classList.remove('oculto');
+}
+function cerrarDialogo(){ $('capa').classList.add('oculto'); }
+function botonD(txt, cls, fn){ const b = el('button', 'boton ' + (cls || ''), txt); b.onclick = fn; return b; }
+
+function abrirAjustes(){
+  dialogo(d => {
+    d.append(el('h2', null, 'Ajustes'));
+    const c1 = el('div', 'campo'); c1.append(el('label', null, '¿Cómo de exigente?'));
+    const seg = el('div', 'segmentos');
+    for (const [k, t] of [['suave','Suave'],['normal','Normal'],['estricta','Estricta']]) {
+      const b = el('button', S.cfg.nivel === k ? 'activo' : '', t);
+      b.onclick = () => { S.cfg.nivel = k; guardarCfg(); [...seg.children].forEach(z => z.classList.toggle('activo', z === b)); recalcular(); };
+      seg.append(b);
+    }
+    c1.append(seg, el('p', 'nota', 'Suave: solo marca lo muy malo. Estricta: marca también las regulares.'));
+    d.append(c1);
+    const chk = (clave, txt, sub) => {
+      const l = el('label', 'check'); const i = el('input'); i.type = 'checkbox'; i.checked = !!S.cfg[clave];
+      i.onchange = () => { S.cfg[clave] = i.checked; guardarCfg(); recalcular(); };
+      const s = el('span', null, txt); s.append(el('small', null, sub)); l.append(i, s); return l;
+    };
+    d.append(chk('capturas', 'Marcar FUERA las capturas de pantalla', 'Si no, solo se apartan para que las mires.'));
+    d.append(chk('whatsapp', 'Marcar FUERA las fotos de WhatsApp', 'Memes, cadenas, imágenes que te mandan…'));
+    d.append(el('h2', null, 'Lista y copias'));
+    d.append(botonD('📊 Exportar lista a Excel', 'claro', exportarExcel));
+    d.append(botonD('💾 Guardar mis decisiones (copia)', 'claro', exportarDecisiones));
+    const inp = el('input'); inp.type = 'file'; inp.accept = '.json,application/json'; inp.className = 'oculto';
+    inp.onchange = () => inp.files[0] && importarDecisiones(inp.files[0]);
+    d.append(botonD('📥 Cargar decisiones guardadas', 'claro', () => inp.click()), inp);
+    d.append(botonD('↺ Quitar todos mis cambios manuales', 'claro', () => { if (confirm('¿Volver a las marcas automáticas? Se pierden los cambios que has hecho a mano.')) { S.dec = {}; guardarDec(); recalcular(); cerrarDialogo(); } }));
+    d.append(botonD('🗑 Borrar datos guardados de la app', 'claro', borrarDatos));
+    d.append(botonD('Cerrar', '', cerrarDialogo));
+    d.append(el('div', 'version', `Cribado de fotos · versión ${VERSION}` + (NATIVO ? ` · app Android ${NATIVO.puente}` : '')));
+  });
+}
+function recalcular(){
+  if (!S.items.length) return;
+  clasificar(); pintarTodo();
+}
+async function borrarDatos(){
+  if (!confirm('Se borran los análisis guardados y tus decisiones. Las fotos NO se tocan. ¿Seguir?')) return;
+  await DB.clear('analisis'); await DB.clear('kv'); S.dec = {};
+  aviso('Datos de la app borrados'); setTimeout(() => location.reload(), 900);
+}
+
+/* ---------- Exportar ---------- */
+function filasExcel(){
+  return S.items.map(x => {
+    const a = x.a || {};
+    const d = a.fecha ? new Date(a.fecha) : null;
+    const p = n => String(n).padStart(2, '0');
+    return {
+      'Archivo': x.name, 'Carpeta': x.path || '',
+      'Fecha': d ? `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()}` : '',
+      'Hora': d ? `${p(d.getHours())}:${p(d.getMinutes())}` : '',
+      'Tamaño (MB)': +(x.size / 1048576).toFixed(2),
+      'Resolución': a.w ? `${a.w}×${a.h}` : '',
+      'Decisión': decision(x) === 'fuera' ? 'FUERA' : 'Se queda',
+      'Motivo': motivoTxt(x) || 'Buena',
+      'Cambio manual': S.dec[x.key] ? 'Sí' : '',
+      'Nitidez': a.nitidez != null ? Math.round(a.nitidez) : '',
+      'Luz (0-255)': a.media != null ? Math.round(a.media) : '',
+      'Grupo repetidas': x.grupo || '',
+      'Cámara': [a.make, a.model].filter(Boolean).join(' ')
+    };
+  });
+}
+function cargarSheetJS(){
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((ok, mal) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+    s.onload = ok; s.onerror = () => mal(new Error('sin conexión'));
+    document.head.append(s);
+  });
+}
+function blobBase64(blob){
+  return new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => mal(r.error); r.readAsDataURL(blob); });
+}
+async function descargar(blob, nombre){
+  if (NATIVO) {
+    const r = await Nativo.llamar('guardar', nombre, blob.type || 'application/octet-stream', await blobBase64(blob));
+    aviso(r.ok ? 'Guardado en Descargas › Cribado: ' + nombre : 'No se pudo guardar: ' + (r.error || ''), 5000);
+    return;
+  }
+  const u = URL.createObjectURL(blob); const a = el('a'); a.href = u; a.download = nombre;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+}
+function hoy(){ const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
+async function exportarExcel(){
+  if (!S.items.length) { aviso('Primero elige fotos.'); return; }
+  const filas = filasExcel();
+  try {
+    await cargarSheetJS();
+    const wb = XLSX.utils.book_new();
+    const hoja = XLSX.utils.json_to_sheet(filas);
+    hoja['!cols'] = [{wch:34},{wch:18},{wch:11},{wch:6},{wch:11},{wch:11},{wch:10},{wch:26},{wch:8},{wch:8},{wch:10},{wch:10},{wch:20}];
+    XLSX.utils.book_append_sheet(wb, hoja, 'Fotos');
+    const fuera = filas.filter(f => f['Decisión'] === 'FUERA');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(fuera.length ? fuera : [{ 'Archivo': 'Ninguna' }]), 'Para quitar');
+    const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+    await descargar(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `cribado-fotos-${hoy()}.xlsx`);
+  } catch(e) {
+    // sin internet: CSV que abre Excel
+    const cab = Object.keys(filas[0]);
+    const esc = v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const txt = '﻿' + [cab.join(';'), ...filas.map(f => cab.map(k => esc(typeof f[k] === 'number' ? String(f[k]).replace('.', ',') : f[k])).join(';'))].join('\r\n');
+    descargar(new Blob([txt], { type: 'text/csv;charset=utf-8' }), `cribado-fotos-${hoy()}.csv`);
+    aviso('Sin internet: se ha guardado como CSV (se abre con Excel).');
+  }
+}
+function exportarDecisiones(){
+  const datos = { cfg: S.cfg, decisiones: S.dec };
+  const obj = { app: APP_ID, version: VERSION, tipo: 'decisiones', fecha: new Date().toISOString(), datos };
+  descargar(new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' }), `cribado-decisiones-${hoy()}.json`);
+}
+async function importarDecisiones(f){
+  try {
+    const o = JSON.parse(await f.text());
+    if (o.app !== APP_ID || !o.datos || typeof o.datos.decisiones !== 'object') throw new Error('Este archivo no es de esta app');
+    let n = 0;
+    for (const [k, v] of Object.entries(o.datos.decisiones)) if (v === 'fuera' || v === 'dentro') { S.dec[k] = v; n++; }
+    guardarDec(); recalcular(); aviso(`Cargadas ${fmtN(n)} decisiones`); cerrarDialogo();
+  } catch(e) { aviso('No se pudo cargar: ' + e.message); }
+}
+
+/* ---------- Aplicar ---------- */
+function abrirAplicar(){
+  const c = contar();
+  if (S.modo === 'galeria') {
+    dialogo(d => {
+      d.append(el('h2', null, 'Mandar a la papelera'));
+      d.append(el('p', null, `Se mandan ${fmtN(c.fuera)} fotos (${fmtMB(c.bytes)}) a la papelera del móvil.`));
+      d.append(el('div', 'nota', 'Android te pedirá que lo confirmes. Desde la papelera se pueden recuperar durante 30 días; también puedes deshacerlo desde aquí.'));
+      if (!NATIVO.papelera) d.append(el('div', 'nota', 'Tu móvil tiene un Android antiguo (anterior al 11) y no deja usar la papelera. Exporta la lista a Excel y bórralas desde la Galería.'));
+      const b = botonD('🗑 Mandar a la papelera', 'naranja', aplicarGaleria); b.disabled = !c.fuera || !NATIVO.papelera; d.append(b);
+      d.append(botonD('↶ Deshacer el último cambio', 'claro', deshacer));
+      d.append(botonD('📊 Exportar lista a Excel', 'claro', exportarExcel));
+      d.append(botonD('Cancelar', 'claro', cerrarDialogo));
+    });
+    return;
+  }
+  if (S.modo !== 'carpeta') {
+    dialogo(d => {
+      d.append(el('h2', null, 'Qué hacer ahora'));
+      d.append(el('p', null, `Tienes ${fmtN(c.fuera)} fotos marcadas FUERA (${fmtMB(c.bytes)}).`));
+      d.append(el('div', 'nota', 'En el móvil el navegador no tiene permiso para borrar fotos de la galería. Tienes dos caminos:'));
+      d.append(el('p', null, '1) Exportar la lista a Excel y borrarlas desde la Galería mirando la lista.'));
+      d.append(el('p', null, '2) Más cómodo: copia las fotos al ordenador, abre esta misma app en Chrome o Edge, elige la carpeta y ella las aparta sola. Tus decisiones se pueden pasar con «Guardar mis decisiones».'));
+      d.append(botonD('📊 Exportar lista a Excel', 'naranja', exportarExcel));
+      d.append(botonD('💾 Guardar mis decisiones', 'claro', exportarDecisiones));
+      d.append(botonD('Cerrar', '', cerrarDialogo));
+    });
+    return;
+  }
+  dialogo(d => {
+    d.append(el('h2', null, 'Aplicar cambios'));
+    d.append(el('p', null, `Se van a mover ${fmtN(c.fuera)} fotos (${fmtMB(c.bytes)}) a la carpeta «${CARPETA_FUERA}» dentro de «${S.raiz.name}».`));
+    d.append(el('div', 'nota', 'No se borra nada. Revisa esa carpeta y, cuando estés conforme, bórrala tú. También puedes deshacerlo desde aquí.'));
+    const l = el('label', 'check'); const ord = el('input'); ord.type = 'checkbox';
+    const s = el('span', null, 'Ordenar además las que se quedan por año y mes'); s.append(el('small', null, 'Crea carpetas tipo «2024 / 2024-05 Mayo». No lo uses en la carpeta de la cámara del móvil.'));
+    l.append(ord, s); d.append(l);
+    d.append(botonD('Mover fotos', 'naranja', () => aplicar(ord.checked)));
+    d.append(botonD('↶ Deshacer el último cambio', 'claro', deshacer));
+    d.append(botonD('Cancelar', 'claro', cerrarDialogo));
+  });
+}
+async function permisoEscritura(h){
+  if (!h.queryPermission) return true;
+  if (await h.queryPermission({ mode: 'readwrite' }) === 'granted') return true;
+  return (await h.requestPermission({ mode: 'readwrite' })) === 'granted';
+}
+async function nombreLibre(dir, nombre){
+  const p = nombre.lastIndexOf('.'), base = p > 0 ? nombre.slice(0, p) : nombre, ext = p > 0 ? nombre.slice(p) : '';
+  let cand = nombre, n = 1;
+  while (true) {
+    try { await dir.getFileHandle(cand); cand = `${base} (${n++})${ext}`; }
+    catch(e) { if (e.name === 'NotFoundError' || e.name === 'TypeMismatchError') return cand; throw e; }
+  }
+}
+async function subcarpeta(raiz, partes){
+  let d = raiz; for (const p of partes) d = await d.getDirectoryHandle(p, { create: true }); return d;
+}
+async function moverArchivo(h, desde, hacia){
+  const destino = await nombreLibre(hacia, h.name);
+  const f = await h.getFile();
+  if (typeof h.move === 'function') {
+    try { await h.move(hacia, destino); return destino; } catch(e) { /* se copia */ }
+  }
+  const nh = await hacia.getFileHandle(destino, { create: true });
+  const w = await nh.createWritable(); await w.write(f); await w.close();
+  const comp = await nh.getFile();
+  if (comp.size !== f.size) { try { await hacia.removeEntry(destino); } catch(e){} throw new Error('copia incompleta'); }
+  await desde.removeEntry(h.name);
+  return destino;
+}
+async function aplicar(ordenar){
+  if (!await permisoEscritura(S.raiz)) { aviso('Sin permiso para cambiar la carpeta.'); return; }
+  const fuera = S.items.filter(x => decision(x) === 'fuera' && x.handle);
+  const quedan = ordenar ? S.items.filter(x => decision(x) !== 'fuera' && x.handle && x.a && x.a.fecha) : [];
+  const total = fuera.length + quedan.length;
+  if (!total) { aviso('No hay nada que mover.'); return; }
+  const prog = el('div', 'cifras', 'Empezando…'), barra = el('div', 'barra'), relleno = el('div'); barra.append(relleno);
+  dialogo(d => { d.append(el('h2', null, 'Moviendo fotos…'), barra, prog, el('p', 'nota', 'No cierres la app hasta que termine.')); });
+  const log = { fecha: new Date().toISOString(), mov: [] }; let hechos = 0, fallos = 0;
+  const dirFuera = await S.raiz.getDirectoryHandle(CARPETA_FUERA, { create: true });
+  const paso = () => { hechos++; relleno.style.width = (100*hechos/total) + '%'; prog.textContent = `${fmtN(hechos)} de ${fmtN(total)}`; };
+  for (const x of fuera) {
+    try {
+      const dest = await moverArchivo(x.handle, x.parent, dirFuera);
+      log.mov.push({ de: x.dirs, nombre: x.name, a: [CARPETA_FUERA], nuevo: dest });
+      x.movida = true;
+    } catch(e) { fallos++; console.warn(e); }
+    paso();
+    if (hechos % 25 === 0) await DB.put('kv', 'log', log);
+  }
+  for (const x of quedan) {
+    try {
+      const f = new Date(x.a.fecha), anio = String(f.getFullYear()), mes = `${anio}-${String(f.getMonth()+1).padStart(2,'0')} ${MESES[f.getMonth()]}`;
+      if (x.dirs.length === 2 && x.dirs[0] === anio && x.dirs[1] === mes) { paso(); continue; }
+      const dd = await subcarpeta(S.raiz, [anio, mes]);
+      const dest = await moverArchivo(x.handle, x.parent, dd);
+      log.mov.push({ de: x.dirs, nombre: x.name, a: [anio, mes], nuevo: dest });
+    } catch(e) { fallos++; console.warn(e); }
+    paso();
+    if (hechos % 25 === 0) await DB.put('kv', 'log', log);
+  }
+  await DB.put('kv', 'log', log);
+  dialogo(d => {
+    d.append(el('h2', null, 'Hecho'));
+    const nFuera = log.mov.filter(m => m.a[0] === CARPETA_FUERA).length;
+    d.append(el('p', null, `${fmtN(nFuera)} fotos apartadas en «${CARPETA_FUERA}».` + (ordenar ? ` ${fmtN(log.mov.length - nFuera)} fotos ordenadas por meses.` : '')));
+    if (fallos) d.append(el('div', 'nota', `${fmtN(fallos)} fotos no se pudieron mover (puede que estén abiertas en otro programa).`));
+    d.append(el('p', null, 'Revisa la carpeta y bórrala cuando estés conforme.'));
+    d.append(botonD('↶ Deshacer', 'claro', deshacer));
+    d.append(botonD('Volver a analizar la carpeta', 'naranja', () => { cerrarDialogo(); limpiarTarjetas(); cargarDesdeRaiz(); }));
+  });
+}
+async function aplicarGaleria(){
+  const fuera = S.items.filter(x => x.nativo && decision(x) === 'fuera');
+  if (!fuera.length) { aviso('No hay nada marcado FUERA.'); return; }
+  dialogo(d => d.append(el('h2', null, 'Esperando a que confirmes…'), el('p', null, 'Pulsa «Permitir» en el aviso de Android.')));
+  const r = await Nativo.llamar('papelera', JSON.stringify(fuera.map(x => x.id)), true);
+  if (!r.ok) { cerrarDialogo(); aviso(r.error ? 'No se pudo: ' + r.error : 'Cancelado: no se ha tocado ninguna foto.', 5000); return; }
+  await DB.put('kv', 'log', { fecha: new Date().toISOString(), nativo: true, ids: fuera.map(x => x.id) });
+  const quitar = new Set(fuera);
+  for (const x of fuera) { if (x.el) x.el.remove(); if (x.mini) URL.revokeObjectURL(x.mini); }
+  S.items = S.items.filter(x => !quitar.has(x));
+  pintarTodo();
+  const bytes = fuera.reduce((a, x) => a + x.size, 0);
+  dialogo(d => {
+    d.append(el('h2', null, 'Hecho'));
+    d.append(el('p', null, `${fmtN(fuera.length)} fotos enviadas a la papelera. Has liberado ${fmtMB(bytes)} (el espacio se libera del todo cuando se vacía la papelera).`));
+    d.append(botonD('↶ Deshacer', 'claro', deshacer));
+    d.append(botonD('Cerrar', 'naranja', cerrarDialogo));
+  });
+}
+async function deshacer(){
+  const log = await DB.get('kv', 'log');
+  if (log && log.nativo) {
+    if (!NATIVO) { aviso('Esto se hizo en el móvil: deshazlo desde la app del móvil.'); return; }
+    const r = await Nativo.llamar('papelera', JSON.stringify(log.ids || []), false);
+    if (!r.ok) { aviso(r.error ? 'No se pudo: ' + r.error : 'Cancelado.'); return; }
+    await DB.put('kv', 'log', null);
+    cerrarDialogo(); aviso(`${fmtN((log.ids || []).length)} fotos recuperadas de la papelera`);
+    limpiarTarjetas(); cargarGaleria(S.albumes);
+    return;
+  }
+  if (!log || !log.mov || !log.mov.length) { aviso('No hay nada que deshacer.'); return; }
+  if (!S.raiz) { aviso('Abre primero la misma carpeta.'); return; }
+  if (!confirm(`¿Devolver ${fmtN(log.mov.length)} fotos a su sitio anterior?`)) return;
+  if (!await permisoEscritura(S.raiz)) return;
+  const prog = el('div', 'cifras', '');
+  dialogo(d => d.append(el('h2', null, 'Deshaciendo…'), prog));
+  let ok = 0, mal = 0;
+  for (const m of log.mov.slice().reverse()) {
+    try {
+      const desde = await subcarpeta(S.raiz, m.a);
+      const h = await desde.getFileHandle(m.nuevo);
+      const hacia = await subcarpeta(S.raiz, m.de);
+      await moverArchivo(h, desde, hacia); ok++;
+    } catch(e) { mal++; console.warn(e); }
+    prog.textContent = `${fmtN(ok + mal)} de ${fmtN(log.mov.length)}`;
+  }
+  // borrar carpetas vacías creadas
+  for (const m of log.mov) {
+    try {
+      const padre = await subcarpeta(S.raiz, m.a.slice(0, -1));
+      await padre.removeEntry(m.a[m.a.length - 1]);
+    } catch(e) {}
+    if (m.a.length === 2) { try { await S.raiz.removeEntry(m.a[0]); } catch(e) {} }
+  }
+  await DB.put('kv', 'log', null);
+  dialogo(d => {
+    d.append(el('h2', null, 'Deshecho'));
+    d.append(el('p', null, `${fmtN(ok)} fotos devueltas a su sitio.` + (mal ? ` ${fmtN(mal)} no se encontraron.` : '')));
+    d.append(botonD('Volver a analizar la carpeta', 'naranja', () => { cerrarDialogo(); limpiarTarjetas(); cargarDesdeRaiz(); }));
+  });
+}
+/* Botón «atrás» de Android: cierra lo que haya abierto */
+window.atras = () => {
+  if (!$('visor').classList.contains('oculto')) { cerrarVisor(); return true; }
+  if (!$('capa').classList.contains('oculto')) { cerrarDialogo(); return true; }
+  if (!$('pInicio').classList.contains('oculto')) return false;
+  $('btnInicio').click(); return true;
+};
+function limpiarTarjetas(){ for (const x of S.items) if (x.mini) URL.revokeObjectURL(x.mini); S.items = []; }
+
+/* ---------- Arranque ---------- */
+async function iniciar(){
+  try { await DB.abrir(); } catch(e) { aviso('No se pueden guardar datos en este navegador.'); }
+  if (DB.db) {
+    S.cfg = Object.assign(S.cfg, await DB.get('kv', 'cfg') || {});
+    S.dec = await DB.get('kv', 'decisiones') || {};
+    const raiz = hayCarpetaReal ? await DB.get('kv', 'raiz') : null;
+    if (raiz && raiz.kind === 'directory') {
+      $('fichaSeguir').classList.remove('oculto'); $('nomUltima').textContent = raiz.name;
+      $('btnSeguir').onclick = async () => {
+        try { if (!await permisoEscritura(raiz)) { aviso('Hace falta dar permiso a la carpeta.'); return; } }
+        catch(e) { aviso('No se pudo abrir: elige la carpeta otra vez.'); return; }
+        S.modo = 'carpeta'; S.raiz = raiz; cargarDesdeRaiz();
+      };
+    }
+  }
+  prepararInicio();
+  if (!NATIVO && /Android/i.test(navigator.userAgent)) $('fichaApk').classList.remove('oculto');
+  if (NATIVO) {
+    $('fichaMovil').classList.remove('oculto'); $('fichaElegir').classList.add('oculto'); $('fichaSeguir').classList.add('oculto');
+    $('btnGaleria').onclick = empezarGaleria;
+    if (NATIVO.puente < PUENTE_MIN) aviso('Hay una versión nueva de la app para instalar. Descárgala desde la página de la app.', 8000);
+  }
+  $('btnCarpeta').onclick = elegirCarpeta;
+  $('btnArchivos').onclick = () => $('inArchivos').click();
+  $('inCarpeta').onchange = e => { desdeInput(e.target.files); e.target.value = ''; };
+  $('inArchivos').onchange = e => { desdeInput(e.target.files); e.target.value = ''; };
+  $('btnParar').onclick = () => { S.parar = true; };
+  $('btnAjustes').onclick = abrirAjustes;
+  $('btnInicio').onclick = () => { if (confirm('¿Volver al principio? Tus marcas quedan guardadas.')) { limpiarTarjetas(); S.parar = true; mostrar('pInicio'); $('subtitulo').textContent = 'Limpia y ordena tu galería'; } };
+  $('btnTodasFuera').onclick = () => lote('fuera');
+  $('btnTodasDentro').onclick = () => lote('dentro');
+  $('btnAplicar').onclick = abrirAplicar;
+  $('capa').onclick = e => { if (e.target === $('capa')) cerrarDialogo(); };
+  $('vCerrar').onclick = cerrarVisor;
+  $('vAnt').onclick = () => moverVisor(-1);
+  $('vSig').onclick = () => moverVisor(1);
+  $('vFuera').onclick = () => decidirVisor('fuera');
+  $('vDentro').onclick = () => decidirVisor('dentro');
+  let x0 = null;
+  $('vLienzo').addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  $('vLienzo').addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 60) moverVisor(dx < 0 ? 1 : -1); x0 = null; });
+  document.addEventListener('keydown', e => {
+    if ($('visor').classList.contains('oculto')) return;
+    if (e.key === 'ArrowRight') moverVisor(1);
+    else if (e.key === 'ArrowLeft') moverVisor(-1);
+    else if (e.key === 'Escape') cerrarVisor();
+    else if (e.key.toLowerCase() === 'f' || e.key === 'Delete') decidirVisor('fuera');
+    else if (e.key.toLowerCase() === 'c') decidirVisor('dentro');
+  });
+}
+iniciar();
+</script>
+</body>
+</html>

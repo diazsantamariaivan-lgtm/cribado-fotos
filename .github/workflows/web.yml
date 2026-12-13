@@ -1,0 +1,41 @@
+# Publica la app (index.html) en GitHub Pages.
+# Cada cambio en index.html llega SOLO a los móviles: la APK carga la app desde aquí.
+name: Publicar app web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - logo/**
+      - .github/workflows/web.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar carpeta
+        run: |
+          mkdir -p _sitio
+          cp index.html _sitio/
+          cp -r logo _sitio/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _sitio
+      - id: despliegue
+        uses: actions/deploy-pages@v4

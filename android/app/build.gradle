@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+}
+
+// La clave de firma NO está en el repositorio: el workflow la saca de los secretos de GitHub.
+def claveArchivo = System.getenv("KEYSTORE_FILE")
+
+android {
+    namespace 'es.ivan.cribado'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "es.ivan.cribado"
+        minSdk 26
+        targetSdk 34
+        versionCode((System.getenv("VERSION_CODE") ?: "1") as int)
+        // Versión de la CARCASA. La app (pantallas) se actualiza sola desde internet.
+        versionName "1.0"
+    }
+
+    signingConfigs {
+        release {
+            if (claveArchivo) {
+                storeFile file(claveArchivo)
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS") ?: "cribado"
+                keyPassword System.getenv("KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (claveArchivo) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
