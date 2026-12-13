@@ -1,4 +1,5 @@
 # Compila la APK (la «carcasa») y la publica en la release "app-android".
+# Puesta en marcha: Pages activado y secretos guardados.
 # Solo hace falta cuando cambia la parte Android (carpeta android/).
 # Los cambios de la app (index.html) NO necesitan APK nueva: llegan solos.
 name: APK Android
