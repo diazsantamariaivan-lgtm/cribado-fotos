@@ -1,5 +1,5 @@
 # Publica la app (index.html) en GitHub Pages.
-# Puesta en marcha: Pages activado y secretos guardados.
+# Puesta en marcha: Pages activado y secretos guardados (reintento de publicación).
 # Cada cambio en index.html llega SOLO a los móviles: la APK carga la app desde aquí.
 name: Publicar app web
 
